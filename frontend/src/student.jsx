@@ -5,6 +5,8 @@ import { Link } from 'react-router-dom';
 function Student() {
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [deleteLoading, setDeleteLoading] = useState(null);
 
   useEffect(() => {
     fetchStudents();
@@ -15,123 +17,349 @@ function Student() {
       const res = await axios.get('http://localhost:3001/students');
       setStudents(res.data);
     } catch (err) {
-      console.log(err);
+      console.error('Error fetching students:', err);
     } finally {
       setLoading(false);
     }
   };
 
   const handleDelete = async (id, name) => {
-    if (!window.confirm(`Are you sure you want to delete ${name}?`)) {
+    if (!window.confirm(`Are you sure you want to delete "${name}"?`)) {
       return;
     }
 
+    setDeleteLoading(id);
     try {
       await axios.delete(`http://localhost:3001/students/${id}`);
-      fetchStudents();
+      await fetchStudents();
     } catch (err) {
-      console.log(err);
-      alert('Error deleting student');
+      console.error('Error deleting student:', err);
+      alert('Failed to delete student. Please try again.');
+    } finally {
+      setDeleteLoading(null);
     }
   };
 
+  const filteredStudents = students.filter(student =>
+    student.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    student.email.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   return (
-    <div className='container-fluid min-vh-100 bg-light py-4'>
-      <div className='container'>
-        <div className='card shadow border-0 rounded'>
-          <div className='card-header bg-white py-3 border-bottom'>
-            <div className='row align-items-center'>
-              <div className='col'>
-                <h4 className='mb-0 fw-bold text-dark'>Student Management</h4>
-                <small className='text-muted'>Manage your student data efficiently</small>
-              </div>
-              <div className='col-auto'>
-                <Link to="/create" className='btn btn-success btn-sm px-3 py-2'>
-                  Add New
-                </Link>
-              </div>
-            </div>
+    <div style={{ 
+      minHeight: '100vh', 
+      backgroundColor: '#f8f9fa',
+      padding: '24px 16px'
+    }}>
+      <div style={{ 
+        maxWidth: '1200px', 
+        margin: '0 auto' 
+      }}>
+        {/* Header */}
+        <div style={{ 
+          display: 'flex', 
+          justifyContent: 'space-between', 
+          alignItems: 'center',
+          marginBottom: '20px',
+          flexWrap: 'wrap',
+          gap: '12px'
+        }}>
+          <div>
+            <h3 style={{ 
+              margin: '0 0 4px 0', 
+              color: '#212529',
+              fontSize: '24px',
+              fontWeight: '600'
+            }}>
+              Student Management
+            </h3>
+            <p style={{ 
+              margin: 0, 
+              color: '#6c757d',
+              fontSize: '14px'
+            }}>
+              Total: {students.length} student{students.length !== 1 ? 's' : ''}
+            </p>
           </div>
-          
-          <div className='card-body p-0'>
-            <div className='table-responsive'>
-              <table className='table table-hover align-middle mb-0'>
-                <thead className='table-light'>
+          <Link 
+            to="/create" 
+            style={{
+              backgroundColor: '#28a745',
+              color: 'white',
+              padding: '10px 20px',
+              borderRadius: '6px',
+              textDecoration: 'none',
+              fontSize: '14px',
+              fontWeight: '500',
+              display: 'inline-block',
+              border: 'none',
+              cursor: 'pointer'
+            }}
+          >
+            + Add New Student
+          </Link>
+        </div>
+
+        {/* Search Box */}
+        <div style={{
+          backgroundColor: 'white',
+          padding: '16px',
+          borderRadius: '8px',
+          marginBottom: '20px',
+          boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
+        }}>
+          <input
+            type="text"
+            placeholder="Search by name or email..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            style={{
+              width: '100%',
+              padding: '10px 14px',
+              border: '1px solid #dee2e6',
+              borderRadius: '6px',
+              fontSize: '14px',
+              outline: 'none'
+            }}
+            onFocus={(e) => e.target.style.borderColor = '#0d6efd'}
+            onBlur={(e) => e.target.style.borderColor = '#dee2e6'}
+          />
+        </div>
+
+        {/* Table Card */}
+        <div style={{
+          backgroundColor: 'white',
+          borderRadius: '8px',
+          boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+          overflow: 'hidden'
+        }}>
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ 
+              width: '100%', 
+              borderCollapse: 'collapse'
+            }}>
+              <thead>
+                <tr style={{ backgroundColor: '#f8f9fa' }}>
+                  <th style={{
+                    padding: '14px 16px',
+                    textAlign: 'center',
+                    fontSize: '13px',
+                    fontWeight: '600',
+                    color: '#495057',
+                    borderBottom: '2px solid #dee2e6',
+                    width: '60px'
+                  }}>
+                    No
+                  </th>
+                  <th style={{
+                    padding: '14px 16px',
+                    textAlign: 'left',
+                    fontSize: '13px',
+                    fontWeight: '600',
+                    color: '#495057',
+                    borderBottom: '2px solid #dee2e6'
+                  }}>
+                    Name
+                  </th>
+                  <th style={{
+                    padding: '14px 16px',
+                    textAlign: 'left',
+                    fontSize: '13px',
+                    fontWeight: '600',
+                    color: '#495057',
+                    borderBottom: '2px solid #dee2e6'
+                  }}>
+                    Email
+                  </th>
+                  <th style={{
+                    padding: '14px 16px',
+                    textAlign: 'center',
+                    fontSize: '13px',
+                    fontWeight: '600',
+                    color: '#495057',
+                    borderBottom: '2px solid #dee2e6',
+                    width: '280px'
+                  }}>
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {loading ? (
                   <tr>
-                    <th width="10%" className='py-3 border-end text-center'>No</th>
-                    <th width="30%" className='py-3 border-end'>Name</th>
-                    <th width="40%" className='py-3 border-end'>Email</th>
-                    <th width="20%" className='py-3 text-center'>Actions</th>
+                    <td colSpan="4" style={{ 
+                      padding: '40px', 
+                      textAlign: 'center',
+                      color: '#6c757d'
+                    }}>
+                      <div style={{ 
+                        display: 'inline-block',
+                        width: '24px',
+                        height: '24px',
+                        border: '3px solid #f3f3f3',
+                        borderTop: '3px solid #0d6efd',
+                        borderRadius: '50%',
+                        animation: 'spin 1s linear infinite',
+                        marginBottom: '8px'
+                      }} />
+                      <p style={{ margin: 0, fontSize: '14px' }}>Loading...</p>
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {loading ? (
-                    <tr>
-                      <td colSpan="4" className='text-center py-4'>
-                        <div className="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
-                        <span className="text-muted">Loading students data...</span>
+                ) : filteredStudents.length > 0 ? (
+                  filteredStudents.map((student, index) => (
+                    <tr 
+                      key={student.student_id}
+                      style={{ 
+                        borderBottom: '1px solid #e9ecef',
+                        transition: 'background-color 0.2s'
+                      }}
+                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f8f9fa'}
+                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'white'}
+                    >
+                      <td style={{ 
+                        padding: '14px 16px',
+                        textAlign: 'center',
+                        fontSize: '14px',
+                        color: '#495057',
+                        fontWeight: '500'
+                      }}>
+                        {index + 1}
+                      </td>
+                      <td style={{ 
+                        padding: '14px 16px',
+                        fontSize: '14px',
+                        color: '#212529',
+                        fontWeight: '500'
+                      }}>
+                        {student.full_name}
+                      </td>
+                      <td style={{ 
+                        padding: '14px 16px',
+                        fontSize: '14px',
+                        color: '#6c757d'
+                      }}>
+                        {student.email}
+                      </td>
+                      <td style={{ padding: '14px 16px' }}>
+                        <div style={{ 
+                          display: 'flex', 
+                          gap: '8px',
+                          justifyContent: 'center',
+                          flexWrap: 'wrap'
+                        }}>
+                          <Link
+                            to={`/student/detail/${student.student_id}`}
+                            style={{
+                              padding: '6px 12px',
+                              backgroundColor: '#0dcaf0',
+                              color: 'white',
+                              borderRadius: '4px',
+                              textDecoration: 'none',
+                              fontSize: '13px',
+                              fontWeight: '500',
+                              border: 'none',
+                              cursor: 'pointer',
+                              display: 'inline-block'
+                            }}
+                          >
+                            View
+                          </Link>
+                          <Link
+                            to={`update/${student.student_id}`}
+                            style={{
+                              padding: '6px 12px',
+                              backgroundColor: '#0d6efd',
+                              color: 'white',
+                              borderRadius: '4px',
+                              textDecoration: 'none',
+                              fontSize: '13px',
+                              fontWeight: '500',
+                              border: 'none',
+                              cursor: 'pointer',
+                              display: 'inline-block'
+                            }}
+                          >
+                            Edit
+                          </Link>
+                          <button
+                            onClick={() => handleDelete(student.student_id, student.full_name)}
+                            disabled={deleteLoading === student.student_id}
+                            style={{
+                              padding: '6px 12px',
+                              backgroundColor: deleteLoading === student.student_id ? '#ccc' : '#dc3545',
+                              color: 'white',
+                              borderRadius: '4px',
+                              fontSize: '13px',
+                              fontWeight: '500',
+                              border: 'none',
+                              cursor: deleteLoading === student.student_id ? 'not-allowed' : 'pointer'
+                            }}
+                          >
+                            {deleteLoading === student.student_id ? 'Deleting...' : 'Delete'}
+                          </button>
+                        </div>
                       </td>
                     </tr>
-                  ) : students.length > 0 ? (
-                    students.map((data, i) => (
-                      <tr key={data.student_id}>
-                        <td className='text-center py-3 border-end'>
-                          <strong>{i + 1}</strong>
-                        </td>
-                        <td className='py-3 border-end'>
-                          <div className='text-dark'>{data.full_name}</div>
-                        </td>
-                        <td className='py-3 border-end'>
-                          <div className='text-muted'>{data.email}</div>
-                        </td>
-                        <td className='py-3 text-center'>
-                          <div className='d-flex justify-content-center gap-2'>
-                            <Link 
-                              to={`update/${data.student_id}`} 
-                              className='btn btn-primary btn-sm px-3'
-                            >
-                              Edit
-                            </Link>
-                            <button 
-                              className='btn btn-danger btn-sm px-3'
-                              onClick={() => handleDelete(data.student_id, data.full_name)}
-                            >
-                              Delete
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan="4" className='text-center py-4 text-muted'>
-                        No students found
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan="4" style={{ 
+                      padding: '40px',
+                      textAlign: 'center',
+                      color: '#6c757d'
+                    }}>
+                      <p style={{ 
+                        margin: '0 0 8px 0',
+                        fontSize: '16px',
+                        fontWeight: '500'
+                      }}>
+                        {searchTerm ? 'No students found' : 'No students yet'}
+                      </p>
+                      <p style={{ 
+                        margin: 0,
+                        fontSize: '14px'
+                      }}>
+                        {searchTerm ? 'Try different search terms' : 'Add your first student to get started'}
+                      </p>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </div>
-          
-          {students.length > 0 && (
-            <div className='card-footer bg-white py-3 border-top'>
-              <div className='row align-items-center'>
-                <div className='col'>
-                  <small className='text-muted'>
-                    Showing <strong>{students.length}</strong> student{students.length !== 1 ? 's' : ''}
-                  </small>
-                </div>
-                <div className='col-auto'>
-                  <small className='text-muted'>
-                    Last updated: {new Date().toLocaleTimeString()}
-                  </small>
-                </div>
-              </div>
+
+          {/* Footer */}
+          {filteredStudents.length > 0 && (
+            <div style={{
+              padding: '12px 16px',
+              backgroundColor: '#f8f9fa',
+              borderTop: '1px solid #dee2e6',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              fontSize: '13px',
+              color: '#6c757d',
+              flexWrap: 'wrap',
+              gap: '8px'
+            }}>
+              <span>
+                Showing <strong>{filteredStudents.length}</strong> of <strong>{students.length}</strong>
+              </span>
+              <span>
+                Updated: {new Date().toLocaleTimeString()}
+              </span>
             </div>
           )}
         </div>
       </div>
+
+      {/* CSS Animation for Spinner */}
+      <style>{`
+        @keyframes spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+      `}</style>
     </div>
   );
 }
